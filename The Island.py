@@ -3,11 +3,22 @@
 import mysql.connector
 import time
 import random
-db = mysql.connector.connect(host="localhost",
-                             user="dbuser06",
-                             passwd="islandpass",
-                             db="island",
-                             buffered=True)
+import os
+
+try:
+    db = mysql.connector.connect(
+        host=os.environ.get("DB_HOST", "localhost"),
+        user=os.environ.get("DB_USER", "dbuser06"),
+        passwd=os.environ.get("DB_PASS", "islandpass"),
+        db=os.environ.get("DB_NAME", "island"),
+        buffered=True
+    )
+except mysql.connector.Error as e:
+    print("Error: Could not connect to MySQL database.")
+    print(e)
+    print("\nEnsure MySQL is running and 'SQL v1.sql' has been imported.")
+    print("Override defaults with env vars: DB_HOST, DB_USER, DB_PASS, DB_NAME")
+    exit(1)
 
 '''-------------------------------
 ENGINE & movement
@@ -145,7 +156,7 @@ def movement():
     value = [row[0] for row in cur.fetchall()]
     if value:
         valuestr = (str(value[0]))
-        cur.execute("SELECT Available FROM siirtymä WHERE To_ID='" + valuestr + "'")
+        cur.execute("SELECT Available FROM siirtymä WHERE From_ID=%s AND To_ID=%s", (playerlocstr, valuestr))
         doorkey = [row[0] for row in cur.fetchall()]
         doorkeystr = (str(doorkey[0]))
         #print("doorketstr " + doorkeystr)
@@ -176,8 +187,8 @@ def movement():
                     print(hauntedstr)
                     return
         elif doorkeystr == '1':
-            sql = "UPDATE player SET location_ID='" + valuestr + "'"
-            cur.execute(sql)
+            cur.execute("UPDATE player SET location_ID=%s", (valuestr,))
+            db.commit()
             print("\n" * 20)
             current()
             return
@@ -223,33 +234,38 @@ def take():
         return
     value = [row[0] for row in cur.fetchall()]
     valuestr = (str(value[0]))
-    sql = "SELECT location_ID FROM items WHERE Item_Name='"+itemname+"'"
-    itemloc = cur.execute(sql)
+    itemloc = cur.execute("SELECT location_ID FROM items WHERE Item_Name=%s", (itemname,))
     itemloc = [row[0] for row in cur.fetchall()]
     itemlocstr = (str(itemloc[0]))
     if valuestr == 'None':
         if playerlocstr == itemlocstr:
-            sql2 = "UPDATE items SET Player_ID=1 WHERE Item_Name='"+itemname+"'"
-            cur.execute(sql2)
+            cur.execute("UPDATE items SET Player_ID=1 WHERE Item_Name=%s", (itemname,))
+            db.commit()
             print()
             print("Picked up item: " + itemname.lower() + ".")
-            if itemname == 'Gold':
-                cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=12 AND `To_ID`=11;")
+            if itemname == ‘Gold’:
+                cur.execute("UPDATE `island`.`siirtymä` SET `Available`=’1’ WHERE  `From_ID`=12 AND `To_ID`=11;")
+                db.commit()
                 return
-            if itemname == 'Note':
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`='You get on the motorboat. There is water surrounding you everywhere but north.' WHERE  `ID`=1;")
+            if itemname == ‘Note’:
+                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You get on the motorboat. There is water surrounding you everywhere but north.’ WHERE  `ID`=1;")
+                db.commit()
                 return
-            if itemname == 'Crowbar':
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`='You step inside the old barn, the building is barely standing at this point...' WHERE  `ID`=15;")
+            if itemname == ‘Crowbar’:
+                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You step inside the old barn, the building is barely standing at this point...’ WHERE  `ID`=15;")
+                db.commit()
                 return
-            if itemname == 'Shovel':
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`='You step inside the old office building. There’s paper and other useless looking office equipment laying everywhere...' WHERE  `ID`=9;")
+            if itemname == ‘Shovel’:
+                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You step inside the old office building. There’s paper and other useless looking office equipment laying everywhere...’ WHERE  `ID`=9;")
+                db.commit()
                 return
-            if itemname == 'Silver key':
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`='You just stepped inside something ravaged and miserable. I guess you can still call it a house.' WHERE  `ID`=3;")
+            if itemname == ‘Silver key’:
+                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You just stepped inside something ravaged and miserable. I guess you can still call it a house.’ WHERE  `ID`=3;")
+                db.commit()
                 return
-            if itemname == 'Gasoline':
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`='You are inside a church that seems to be a thousand years old. The walls have been painted from floor to ceiling and covered with huge religious mosaic art.' WHERE  `ID`=16;")
+            if itemname == ‘Gasoline’:
+                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You are inside a church that seems to be a thousand years old. The walls have been painted from floor to ceiling and covered with huge religious mosaic art.’ WHERE  `ID`=16;")
+                db.commit()
                 return
             else:
                 return
@@ -301,7 +317,7 @@ def examine():
         return
     else:
         print()
-        sql = cur.execute("SELECT examine FROM items WHERE Item_Name='" + itemname + "'")
+        cur.execute("SELECT examine FROM items WHERE Item_Name=%s", (itemname,))
         sql = ([row[0] for row in cur.fetchall()])
         sqlstr = (str(sql[0]))
         myprint(sqlstr)
@@ -346,6 +362,7 @@ def use():
         if itemname == 'Crowbar':
             if playerlocstr == '6':
                 cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=6 AND `To_ID`=7;")
+                db.commit()
                 print()
                 print("You unlock the bar door with your crowbar.")
                 return
@@ -356,6 +373,7 @@ def use():
         elif itemname == 'Town Hall key':
             if playerlocstr == '5':
                 cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=5 AND `To_ID`=9;")
+                db.commit()
                 print()
                 print("You unlock the town hall with the key.")
                 return
@@ -366,6 +384,7 @@ def use():
         if itemname == 'Shovel':
             if playerlocstr == '12':
                 cur.execute("UPDATE `island`.`items` SET `Player_ID`='1' WHERE  `Item_ID`=6;")
+                db.commit()
                 print()
                 print("You dig the ground and find a 'House key'.")
                 return
@@ -376,6 +395,7 @@ def use():
         elif itemname == 'House key':
             if playerlocstr == '4':
                 cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=4 AND `To_ID`=3;")
+                db.commit()
                 print()
                 print("You unlock the house with your key.")
                 return
@@ -386,6 +406,7 @@ def use():
         elif itemname == 'Silver key':
             if playerlocstr == '12':
                 cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=12 AND `To_ID`=16;")
+                db.commit()
                 print()
                 print("You unlock the church with your Silver key.")
                 return
@@ -396,6 +417,7 @@ def use():
         elif itemname == 'Gasoline':
             if playerlocstr == '1':
                 cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=1 AND `To_ID`=17;")
+                db.commit()
                 print()
                 print("You pour the gasoline into the tank.")
                 return
@@ -430,6 +452,7 @@ def boat():
         availablestr = (str(available[0]))
         if availablestr == '1':
             cur.execute("UPDATE `island`.`player` SET `location_ID`='17' WHERE  `Player_ID`=1;")
+            db.commit()
             print()
             print("You start the boat and drive far far away, until you find civilization and safety.")
             return
@@ -474,7 +497,7 @@ def round():
         cur.execute("UPDATE `island`.`player` SET `location_ID`='12' WHERE  `Player_ID`=1;")
         cur.execute("UPDATE `island`.`siirtymä` SET `Available`='0' WHERE  `From_ID`=12 AND `To_ID`=11;")
         cur.execute("UPDATE `island`.`location` SET `Extratekstit`='The ghost instantly rushes to you once you open the door and is threathening you.. Maybe it would be the best if I returned to the graveyard...' WHERE  `ID`=11;")
-
+        db.commit()
         return
 
     elif p_roll == g_roll:
@@ -488,6 +511,7 @@ def round():
         cur.execute("UPDATE `island`.`siirtymä` SET `Available`='0' WHERE  `From_ID`=12 AND `To_ID`=11;")
         myprint("You find yourself at the graveyard. There's path to your south and west. Theres also church to your north and a haunted house to your west.")
         cur.execute("UPDATE `island`.`player` SET `location_ID`='12' WHERE  `Player_ID`=1;")
+        db.commit()
         return "Ghost"
 
 def game():
@@ -513,6 +537,7 @@ def ghost_encounter():
             myprint("Go away then... The ghost shoo's you away, you run for your life!")
             myprint("You find yourself at the graveyard. There's path to your south and west. Theres also church to your north and a haunted house to your west.")
             cur.execute("UPDATE `island`.`player` SET `location_ID`='12' WHERE  `Player_ID`=1;")
+            db.commit()
             return
     else:
         return
@@ -527,6 +552,7 @@ print("\n"*20)
 current()
 cur = db.cursor()
 cur.execute("UPDATE `island`.`location` SET `Tekstit`='You get on the motorboat. There is water surrounding you everywhere but north. There is also a note on the boat.' WHERE  `ID`=1;")
+db.commit()
 playerlocstr = 1
 
 #Main

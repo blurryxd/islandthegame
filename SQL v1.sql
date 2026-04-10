@@ -1,4 +1,4 @@
-CREATE USER 'dbuser06' @'localhost' IDENTIFIED BY 'islandpass;
+CREATE USER 'dbuser06' @'localhost' IDENTIFIED BY 'islandpass';
 GRANT SELECT, INSERT, UPDATE, DELETE ON island.* TO dbuser06@localhost;
 
 DROP DATABASE if EXISTS `island`;
@@ -21,16 +21,16 @@ INSERT INTO `Location` (`ID`, `Nimi`, `Tekstit`, `extratekstit`) VALUES
 	(4, 'Road4', 'You walk the footpath. Theres an abandoned house to your west, path to your north and path to your east.', ''),
 	(5, 'Road5', 'You walk the footpath. Theres a path to your west, Town Hall in your north, footpath to your east and a dock to your south.', ''),
 	(6, 'Road6', 'You walk the footpath. Theres a path to your west, path to your north and a bar to your east.', ''),
-	(7, 'Bar', 'You enter the bar. It’s dark and smoky, but still feels rather cozy. Another day you could sit down for couple of drinks. The place looks as abandoned as every other place in the Island, even all the gold has been left behind.', ''),
+	(7, 'Bar', 'You enter the bar. Itï¿½s dark and smoky, but still feels rather cozy. Another day you could sit down for couple of drinks. The place looks as abandoned as every other place in the Island, even all the gold has been left behind.', ''),
 	(8, 'Road8', 'You walk the footpath. Theres a path to your south and a graveyard to your north.', ''),
-	(9, 'Town Hall', 'You step inside the old office building. There’s paper and other useless looking office equipment laying everywhere… You also spot a shovel in the corner. Why would anyone have a shovel in place like this?', ''),
+	(9, 'Town Hall', 'You step inside the old office building. Thereï¿½s paper and other useless looking office equipment laying everywhereï¿½ You also spot a shovel in the corner. Why would anyone have a shovel in place like this?', ''),
 	(10, 'Road10', 'You walk the footpath. Theres a path to your north and south.', ''),
-	(11, 'Haunted house', 'You enter the haunted house. It’s an old and creepy place with not much decoration. There\'s candles giving you vision. There’s something in the corner. As you step closer, something creepy that seem to be floating in the air shows itself. You can see right through it!', 'You try to enter the haunted house, but a spooky ghost appears. The ghost demands your gold and shoo\'s you away. You run for your life.'),
-	(12, 'Graveyard', 'You are at a graveyard. There are tombstones all around you and a rotten smell in the air. Looks like someone has buried something here... Someting else than just bodies. You can see an old, dimly lit church standing ahead of you in the north. On your west you also spot something, but it’s too dark to see. Theres also a pathway to your east.', ''),
+	(11, 'Haunted house', 'You enter the haunted house. Itï¿½s an old and creepy place with not much decoration. There\'s candles giving you vision. Thereï¿½s something in the corner. As you step closer, something creepy that seem to be floating in the air shows itself. You can see right through it!', 'You try to enter the haunted house, but a spooky ghost appears. The ghost demands your gold and shoo\'s you away. You run for your life.'),
+	(12, 'Graveyard', 'You are at a graveyard. There are tombstones all around you and a rotten smell in the air. Looks like someone has buried something here... Someting else than just bodies. You can see an old, dimly lit church standing ahead of you in the north. On your west you also spot something, but itï¿½s too dark to see. Theres also a pathway to your east.', ''),
 	(13, 'Road13', 'You walk the pathway. Theres graveyard to your west and footpath to your east.', ''),
 	(14, 'Road14', 'You walk the pathway. Theres path to your west and south. Theres also an old barn to your east.', ''),
-	(15, 'Old Barn', 'You step inside the old barn, the building is barely standing at this point. There’s hay laying everywhere, you see metal crowbar under a haystack.', ''),
-	(16, 'Church', 'You are inside a church that seems to be a thousand years old. The walls have been painted from floor to ceiling and covered with huge religious mosaic art. There\’s gasoline on the floor at the altar. I wonder what was going on in here...', ''),
+	(15, 'Old Barn', 'You step inside the old barn, the building is barely standing at this point. Thereï¿½s hay laying everywhere, you see metal crowbar under a haystack.', ''),
+	(16, 'Church', 'You are inside a church that seems to be a thousand years old. The walls have been painted from floor to ceiling and covered with huge religious mosaic art. There\ï¿½s gasoline on the floor at the altar. I wonder what was going on in here...', ''),
 	(17, 'Victory', 'You win!', '');
 	
 CREATE TABLE Player
@@ -67,7 +67,7 @@ INSERT INTO Items (Item_ID, Item_Name, Pickup_able, Player_ID, location_ID, exam
 	(7, 'Silver key', 1, NULL, 3, 'A big silver key with a cross engraved in it.'),
 	(8, 'Gasoline', 1, NULL, 16, 'A boat could use this.');
 	
-CREATE TABLE Siirtymä
+CREATE TABLE Siirtymï¿½
 (
   Direction varchar(50),
   From_ID INT(11),
@@ -78,7 +78,7 @@ CREATE TABLE Siirtymä
   FOREIGN KEY (To_ID) REFERENCES Location(ID)
 );
 
-INSERT INTO `Siirtymä` (`From_ID`, `Direction`, `To_ID`, `Available`) VALUES
+INSERT INTO `Siirtymï¿½` (`From_ID`, `Direction`, `To_ID`, `Available`) VALUES
 	(1, 'north', 2, TRUE),
 	(2, 'north', 5, TRUE),
 	(2, 'south', 1, TRUE),
