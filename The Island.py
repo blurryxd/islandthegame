@@ -1,24 +1,91 @@
 '''Connecting to db'''
-#opening database connection
-import mysql.connector
+import sqlite3
 import time
 import random
 import os
 
-try:
-    db = mysql.connector.connect(
-        host=os.environ.get("DB_HOST", "localhost"),
-        user=os.environ.get("DB_USER", "dbuser06"),
-        passwd=os.environ.get("DB_PASS", "islandpass"),
-        db=os.environ.get("DB_NAME", "island"),
-        buffered=True
-    )
-except mysql.connector.Error as e:
-    print("Error: Could not connect to MySQL database.")
-    print(e)
-    print("\nEnsure MySQL is running and 'SQL v1.sql' has been imported.")
-    print("Override defaults with env vars: DB_HOST, DB_USER, DB_PASS, DB_NAME")
-    exit(1)
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'island.db')
+
+def init_db():
+    """Create tables and seed data on first run."""
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.cursor()
+    cur.executescript("""
+        CREATE TABLE IF NOT EXISTS Location (
+            ID INTEGER PRIMARY KEY,
+            Nimi TEXT NOT NULL,
+            Tekstit TEXT NOT NULL,
+            Extratekstit TEXT
+        );
+        CREATE TABLE IF NOT EXISTS Player (
+            Player_ID INTEGER PRIMARY KEY,
+            location_ID INTEGER NOT NULL REFERENCES Location(ID)
+        );
+        CREATE TABLE IF NOT EXISTS Items (
+            Item_ID INTEGER PRIMARY KEY,
+            Item_Name TEXT NOT NULL,
+            Pickup_able INTEGER NOT NULL,
+            Player_ID INTEGER REFERENCES Player(Player_ID),
+            location_ID INTEGER NOT NULL REFERENCES Location(ID),
+            examine TEXT
+        );
+        CREATE TABLE IF NOT EXISTS Siirtymä (
+            Direction TEXT,
+            From_ID INTEGER,
+            To_ID INTEGER,
+            Available INTEGER,
+            PRIMARY KEY (From_ID, To_ID)
+        );
+    """)
+    if cur.execute("SELECT COUNT(*) FROM Player").fetchone()[0] == 0:
+        cur.executescript("""
+            INSERT INTO Location VALUES
+                (1,'Boat','You wake up in a motorboat. There is water surrounding you everywhere but north. There is also a note right next to you.',''),
+                (2,'Docks','You walk on the dock, and look around. You see a boat south from you and road towards north.',''),
+                (3,'Abandoned House','You just stepped inside something ravaged and miserable. I guess you can still call it a house. Seems like no one has bothered coming here in a long time. There''s a silver key laying on the floor.',''),
+                (4,'Road4','You walk the footpath. Theres an abandoned house to your west, path to your north and path to your east.',''),
+                (5,'Road5','You walk the footpath. Theres a path to your west, Town Hall in your north, footpath to your east and a dock to your south.',''),
+                (6,'Road6','You walk the footpath. Theres a path to your west, path to your north and a bar to your east.',''),
+                (7,'Bar','You enter the bar. It is dark and smoky, but still feels rather cozy. Another day you could sit down for couple of drinks. The place looks as abandoned as every other place in the Island, even all the gold has been left behind.',''),
+                (8,'Road8','You walk the footpath. Theres a path to your south and a graveyard to your north.',''),
+                (9,'Town Hall','You step inside the old office building. There is paper and other useless looking office equipment laying everywhere. You also spot a shovel in the corner. Why would anyone have a shovel in place like this?',''),
+                (10,'Road10','You walk the footpath. Theres a path to your north and south.',''),
+                (11,'Haunted house','You enter the haunted house. It is an old and creepy place with not much decoration. There are candles giving you vision. There is something in the corner. As you step closer, something creepy that seem to be floating in the air shows itself. You can see right through it!','You try to enter the haunted house, but a spooky ghost appears. The ghost demands your gold and shoos you away. You run for your life.'),
+                (12,'Graveyard','You are at a graveyard. There are tombstones all around you and a rotten smell in the air. Looks like someone has buried something here... Something else than just bodies. You can see an old, dimly lit church standing ahead of you in the north. On your west you also spot something, but it is too dark to see. Theres also a pathway to your east.',''),
+                (13,'Road13','You walk the pathway. Theres graveyard to your west and footpath to your east.',''),
+                (14,'Road14','You walk the pathway. Theres path to your west and south. Theres also an old barn to your east.',''),
+                (15,'Old Barn','You step inside the old barn, the building is barely standing at this point. There is hay laying everywhere, you see metal crowbar under a haystack.',''),
+                (16,'Church','You are inside a church that seems to be a thousand years old. The walls have been painted from floor to ceiling and covered with huge religious mosaic art. There is gasoline on the floor at the altar. I wonder what was going on in here...',''),
+                (17,'Victory','You win!','');
+
+            INSERT INTO Player VALUES (1, 1);
+
+            INSERT INTO Items VALUES
+                (1,'Note',1,NULL,1,'The note is moist and sallow from the dampness. You try to read the note but most of the ink has become un-readable. You can make up few words though: Theres still some ... head for the barn! Watch out, theres a ... ... out of the island.'),
+                (2,'Crowbar',1,NULL,15,'A heavy all access key!'),
+                (3,'Gold',1,NULL,7,'Shiny!'),
+                (4,'Town Hall key',1,NULL,11,'A town hall key. For being Ghost''s key, it looks rather boring.'),
+                (5,'Shovel',1,NULL,9,'A tool for digging.'),
+                (6,'House key',1,NULL,12,'A standard looking house key.'),
+                (7,'Silver key',1,NULL,3,'A big silver key with a cross engraved in it.'),
+                (8,'Gasoline',1,NULL,16,'A boat could use this.');
+
+            INSERT INTO Siirtymä VALUES
+                ('north',1,2,1),('north',2,5,1),('south',2,1,1),('south',5,2,1),
+                ('west',5,4,1),('north',5,9,0),('east',5,6,1),('south',9,5,1),
+                ('west',4,3,0),('north',4,8,1),('east',4,5,1),('east',3,4,1),
+                ('south',8,4,1),('north',8,12,1),('south',12,8,1),('west',12,11,0),
+                ('north',12,16,0),('east',12,13,1),('east',11,12,1),('south',16,12,1),
+                ('west',13,12,1),('east',13,14,1),('west',14,13,1),('east',14,15,1),
+                ('south',14,10,1),('west',15,14,1),('north',10,14,1),('south',10,6,1),
+                ('north',6,10,1),('east',6,7,0),('west',6,5,1),('west',7,6,1),
+                ('south',1,17,0);
+        """)
+    conn.commit()
+    conn.close()
+
+init_db()
+db = sqlite3.connect(DB_PATH)
 
 '''-------------------------------
 ENGINE & movement
@@ -156,7 +223,7 @@ def movement():
     value = [row[0] for row in cur.fetchall()]
     if value:
         valuestr = (str(value[0]))
-        cur.execute("SELECT Available FROM siirtymä WHERE From_ID=%s AND To_ID=%s", (playerlocstr, valuestr))
+        cur.execute("SELECT Available FROM siirtymä WHERE From_ID=? AND To_ID=?", (playerlocstr, valuestr))
         doorkey = [row[0] for row in cur.fetchall()]
         doorkeystr = (str(doorkey[0]))
         #print("doorketstr " + doorkeystr)
@@ -187,7 +254,7 @@ def movement():
                     print(hauntedstr)
                     return
         elif doorkeystr == '1':
-            cur.execute("UPDATE player SET location_ID=%s", (valuestr,))
+            cur.execute("UPDATE player SET location_ID=?", (valuestr,))
             db.commit()
             print("\n" * 20)
             current()
@@ -234,37 +301,37 @@ def take():
         return
     value = [row[0] for row in cur.fetchall()]
     valuestr = (str(value[0]))
-    itemloc = cur.execute("SELECT location_ID FROM items WHERE Item_Name=%s", (itemname,))
+    itemloc = cur.execute("SELECT location_ID FROM items WHERE Item_Name=?", (itemname,))
     itemloc = [row[0] for row in cur.fetchall()]
     itemlocstr = (str(itemloc[0]))
     if valuestr == 'None':
         if playerlocstr == itemlocstr:
-            cur.execute("UPDATE items SET Player_ID=1 WHERE Item_Name=%s", (itemname,))
+            cur.execute("UPDATE items SET Player_ID=1 WHERE Item_Name=?", (itemname,))
             db.commit()
             print()
             print("Picked up item: " + itemname.lower() + ".")
-            if itemname == ‘Gold’:
-                cur.execute("UPDATE `island`.`siirtymä` SET `Available`=’1’ WHERE  `From_ID`=12 AND `To_ID`=11;")
+            if itemname == 'Gold':
+                cur.execute("UPDATE siirtymä SET `Available`='1' WHERE  `From_ID`=12 AND `To_ID`=11;")
                 db.commit()
                 return
-            if itemname == ‘Note’:
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You get on the motorboat. There is water surrounding you everywhere but north.’ WHERE  `ID`=1;")
+            if itemname == 'Note':
+                cur.execute("UPDATE location SET `Tekstit`='You get on the motorboat. There is water surrounding you everywhere but north.' WHERE  `ID`=1;")
                 db.commit()
                 return
-            if itemname == ‘Crowbar’:
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You step inside the old barn, the building is barely standing at this point...’ WHERE  `ID`=15;")
+            if itemname == 'Crowbar':
+                cur.execute("UPDATE location SET `Tekstit`='You step inside the old barn, the building is barely standing at this point...' WHERE  `ID`=15;")
                 db.commit()
                 return
-            if itemname == ‘Shovel’:
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You step inside the old office building. There’s paper and other useless looking office equipment laying everywhere...’ WHERE  `ID`=9;")
+            if itemname == 'Shovel':
+                cur.execute("UPDATE location SET `Tekstit`='You step inside the old office building. There's paper and other useless looking office equipment laying everywhere...' WHERE  `ID`=9;")
                 db.commit()
                 return
-            if itemname == ‘Silver key’:
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You just stepped inside something ravaged and miserable. I guess you can still call it a house.’ WHERE  `ID`=3;")
+            if itemname == 'Silver key':
+                cur.execute("UPDATE location SET `Tekstit`='You just stepped inside something ravaged and miserable. I guess you can still call it a house.' WHERE  `ID`=3;")
                 db.commit()
                 return
-            if itemname == ‘Gasoline’:
-                cur.execute("UPDATE `island`.`location` SET `Tekstit`=’You are inside a church that seems to be a thousand years old. The walls have been painted from floor to ceiling and covered with huge religious mosaic art.’ WHERE  `ID`=16;")
+            if itemname == 'Gasoline':
+                cur.execute("UPDATE location SET `Tekstit`='You are inside a church that seems to be a thousand years old. The walls have been painted from floor to ceiling and covered with huge religious mosaic art.' WHERE  `ID`=16;")
                 db.commit()
                 return
             else:
@@ -317,7 +384,7 @@ def examine():
         return
     else:
         print()
-        cur.execute("SELECT examine FROM items WHERE Item_Name=%s", (itemname,))
+        cur.execute("SELECT examine FROM items WHERE Item_Name=?", (itemname,))
         sql = ([row[0] for row in cur.fetchall()])
         sqlstr = (str(sql[0]))
         myprint(sqlstr)
@@ -361,7 +428,7 @@ def use():
     else:
         if itemname == 'Crowbar':
             if playerlocstr == '6':
-                cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=6 AND `To_ID`=7;")
+                cur.execute("UPDATE siirtymä SET `Available`='1' WHERE  `From_ID`=6 AND `To_ID`=7;")
                 db.commit()
                 print()
                 print("You unlock the bar door with your crowbar.")
@@ -372,7 +439,7 @@ def use():
                 return
         elif itemname == 'Town Hall key':
             if playerlocstr == '5':
-                cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=5 AND `To_ID`=9;")
+                cur.execute("UPDATE siirtymä SET `Available`='1' WHERE  `From_ID`=5 AND `To_ID`=9;")
                 db.commit()
                 print()
                 print("You unlock the town hall with the key.")
@@ -383,7 +450,7 @@ def use():
                 return
         if itemname == 'Shovel':
             if playerlocstr == '12':
-                cur.execute("UPDATE `island`.`items` SET `Player_ID`='1' WHERE  `Item_ID`=6;")
+                cur.execute("UPDATE items SET `Player_ID`='1' WHERE  `Item_ID`=6;")
                 db.commit()
                 print()
                 print("You dig the ground and find a 'House key'.")
@@ -394,7 +461,7 @@ def use():
                 return
         elif itemname == 'House key':
             if playerlocstr == '4':
-                cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=4 AND `To_ID`=3;")
+                cur.execute("UPDATE siirtymä SET `Available`='1' WHERE  `From_ID`=4 AND `To_ID`=3;")
                 db.commit()
                 print()
                 print("You unlock the house with your key.")
@@ -405,7 +472,7 @@ def use():
                 return
         elif itemname == 'Silver key':
             if playerlocstr == '12':
-                cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=12 AND `To_ID`=16;")
+                cur.execute("UPDATE siirtymä SET `Available`='1' WHERE  `From_ID`=12 AND `To_ID`=16;")
                 db.commit()
                 print()
                 print("You unlock the church with your Silver key.")
@@ -416,7 +483,7 @@ def use():
                 return
         elif itemname == 'Gasoline':
             if playerlocstr == '1':
-                cur.execute("UPDATE `island`.`siirtymä` SET `Available`='1' WHERE  `From_ID`=1 AND `To_ID`=17;")
+                cur.execute("UPDATE siirtymä SET `Available`='1' WHERE  `From_ID`=1 AND `To_ID`=17;")
                 db.commit()
                 print()
                 print("You pour the gasoline into the tank.")
@@ -451,7 +518,7 @@ def boat():
         available = [row[0] for row in cur.fetchall()]
         availablestr = (str(available[0]))
         if availablestr == '1':
-            cur.execute("UPDATE `island`.`player` SET `location_ID`='17' WHERE  `Player_ID`=1;")
+            cur.execute("UPDATE player SET `location_ID`='17' WHERE  `Player_ID`=1;")
             db.commit()
             print()
             print("You start the boat and drive far far away, until you find civilization and safety.")
@@ -493,10 +560,10 @@ def round():
         sleep03()
         print()
         myprint("You find yourself at the graveyard. There's path to your south and west. Theres also church to your north and a haunted house to your west.")
-        cur.execute("UPDATE `island`.`items` SET `Player_ID`='1' WHERE  `Item_ID`=4;")
-        cur.execute("UPDATE `island`.`player` SET `location_ID`='12' WHERE  `Player_ID`=1;")
-        cur.execute("UPDATE `island`.`siirtymä` SET `Available`='0' WHERE  `From_ID`=12 AND `To_ID`=11;")
-        cur.execute("UPDATE `island`.`location` SET `Extratekstit`='The ghost instantly rushes to you once you open the door and is threathening you.. Maybe it would be the best if I returned to the graveyard...' WHERE  `ID`=11;")
+        cur.execute("UPDATE items SET `Player_ID`='1' WHERE  `Item_ID`=4;")
+        cur.execute("UPDATE player SET `location_ID`='12' WHERE  `Player_ID`=1;")
+        cur.execute("UPDATE siirtymä SET `Available`='0' WHERE  `From_ID`=12 AND `To_ID`=11;")
+        cur.execute("UPDATE location SET `Extratekstit`='The ghost instantly rushes to you once you open the door and is threathening you.. Maybe it would be the best if I returned to the graveyard...' WHERE  `ID`=11;")
         db.commit()
         return
 
@@ -507,10 +574,10 @@ def round():
     else:
         print()
         print("Ghost wins. You lost your gold.")
-        cur.execute("UPDATE `island`.`items` SET `Player_ID`= NULL WHERE  `Item_ID`=3;")
-        cur.execute("UPDATE `island`.`siirtymä` SET `Available`='0' WHERE  `From_ID`=12 AND `To_ID`=11;")
+        cur.execute("UPDATE items SET `Player_ID`= NULL WHERE  `Item_ID`=3;")
+        cur.execute("UPDATE siirtymä SET `Available`='0' WHERE  `From_ID`=12 AND `To_ID`=11;")
         myprint("You find yourself at the graveyard. There's path to your south and west. Theres also church to your north and a haunted house to your west.")
-        cur.execute("UPDATE `island`.`player` SET `location_ID`='12' WHERE  `Player_ID`=1;")
+        cur.execute("UPDATE player SET `location_ID`='12' WHERE  `Player_ID`=1;")
         db.commit()
         return "Ghost"
 
@@ -536,7 +603,7 @@ def ghost_encounter():
             print()
             myprint("Go away then... The ghost shoo's you away, you run for your life!")
             myprint("You find yourself at the graveyard. There's path to your south and west. Theres also church to your north and a haunted house to your west.")
-            cur.execute("UPDATE `island`.`player` SET `location_ID`='12' WHERE  `Player_ID`=1;")
+            cur.execute("UPDATE player SET `location_ID`='12' WHERE  `Player_ID`=1;")
             db.commit()
             return
     else:
@@ -551,7 +618,7 @@ introfunc()
 print("\n"*20)
 current()
 cur = db.cursor()
-cur.execute("UPDATE `island`.`location` SET `Tekstit`='You get on the motorboat. There is water surrounding you everywhere but north. There is also a note on the boat.' WHERE  `ID`=1;")
+cur.execute("UPDATE location SET `Tekstit`='You get on the motorboat. There is water surrounding you everywhere but north. There is also a note on the boat.' WHERE  `ID`=1;")
 db.commit()
 playerlocstr = 1
 

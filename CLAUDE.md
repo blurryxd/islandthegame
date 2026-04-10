@@ -2,11 +2,11 @@
 
 ## Project Overview
 
-**islandthegame** is a console-based text adventure game written in Python 3. The player wakes up on a mysterious island, explores 17 locations, collects 8 items, solves puzzles, and escapes via motorboat. The game is entirely driven by a MySQL database — all state (player position, inventory, world connections) is stored there and read live on every action.
+**islandthegame** is a console-based text adventure game written in Python 3. The player wakes up on a mysterious island, explores 17 locations, collects 8 items, solves puzzles, and escapes via motorboat. The game is driven by a SQLite database — all state (player position, inventory, world connections) is stored there and read live on every action.
 
 This was developed as a 1st-year ICT project at Metropolia University of Applied Sciences by Juho Huhtanen, Nina Räsänen, and Tommi Volotinen.
 
-**Current status**: The MySQL connection is known to be broken (acknowledged in README). The game was previously playable; the code logic is intact but the database setup needs attention.
+**Current status**: Fully playable. No external dependencies — requires only Python 3.6+. The database (`island.db`) is created automatically on first run.
 
 ---
 
@@ -14,12 +14,15 @@ This was developed as a 1st-year ICT project at Metropolia University of Applied
 
 ```
 islandthegame/
-├── The Island.py     # Entire game — ~600 lines, single monolithic file
-├── SQL v1.sql        # Database schema + seed data (run this first)
-├── README.md         # Brief project description
-├── Map.png           # Hand-drawn map of the 17 game locations
-├── ERD.jpg           # Entity Relationship Diagram (detailed)
-└── erdplus-diagram.png  # Alternative ERD visualization
+├── The Island.py       # Entire game — ~670 lines, single monolithic file
+├── island.db           # SQLite database (auto-created on first run, gitignored)
+├── requirements.txt    # No external deps — documents Python 3.6+ requirement
+├── SQL v1.sql          # Original MySQL schema (reference only, no longer used)
+├── README.md           # Brief project description
+├── CLAUDE.md           # This file
+├── Map.png             # Hand-drawn map of the 17 game locations
+├── ERD.jpg             # Entity Relationship Diagram (detailed)
+└── erdplus-diagram.png # Alternative ERD visualization
 ```
 
 There are no subdirectories, no modules, no test suite, no build system.
@@ -30,11 +33,11 @@ There are no subdirectories, no modules, no test suite, no build system.
 
 | Component | Technology |
 |-----------|-----------|
-| Language | Python 3 |
-| Database | MySQL |
-| DB connector | `mysql-connector-python` |
+| Language | Python 3.6+ |
+| Database | SQLite (file: `island.db`) |
+| DB connector | `sqlite3` (Python stdlib) |
 | UI | Console (stdin/stdout) |
-| Other deps | `time`, `random` (stdlib only) |
+| External deps | **None** — all stdlib |
 
 ---
 
@@ -42,22 +45,7 @@ There are no subdirectories, no modules, no test suite, no build system.
 
 ### Prerequisites
 
-1. MySQL server running locally
-2. Python 3 installed
-3. `mysql-connector-python` installed:
-   ```bash
-   pip install mysql-connector-python
-   ```
-
-### Initialize the Database
-
-```bash
-mysql -u root -p < "SQL v1.sql"
-```
-
-This creates:
-- MySQL user `dbuser06` with password `islandpass`
-- Database `island` with all tables and seed data
+Python 3.6 or later. No other installation required.
 
 ### Start the Game
 
@@ -65,40 +53,30 @@ This creates:
 python3 "The Island.py"
 ```
 
-### Known Issue: Broken Connection
+On first run, `island.db` is created automatically in the same directory. No setup steps needed.
 
-The database credentials are hardcoded at the top of `The Island.py` (lines 6–10):
+### Resetting the Game
 
-```python
-db = mysql.connector.connect(
-    host="localhost",
-    user="dbuser06",
-    passwd="islandpass",
-    db="island",
-    buffered=True
-)
+Delete `island.db` and restart — the database is re-created from scratch:
+
+```bash
+rm island.db && python3 "The Island.py"
 ```
-
-If the connection fails, check:
-- MySQL is running (`sudo systemctl start mysql`)
-- The user `dbuser06` exists with the correct password
-- The `island` database has been initialized from `SQL v1.sql`
-- The `mysql.connector` version is compatible with your MySQL server version
 
 ---
 
 ## Database Schema
 
-**Database name**: `island`
+**Database file**: `island.db` (SQLite, auto-created on first run)
 
 ### Table: `Location` (17 rows)
 
 | Column | Type | Notes |
 |--------|------|-------|
-| ID | INT | Primary key, 1–17 |
-| Nimi | varchar(50) | Finnish name of location |
-| Tekstit | varchar(400) | Description shown on entry (mutates as game progresses) |
-| Extratekstit | varchar(200) | Alternative text for special events |
+| ID | INTEGER | Primary key, 1–17 |
+| Nimi | TEXT | Finnish name of location |
+| Tekstit | TEXT | Description shown on entry (mutates as game progresses) |
+| Extratekstit | TEXT | Alternative text for special events |
 
 Key locations: Boat (1, start), Docks (2), Abandoned House (3), Town Hall (9), Bar (7), Graveyard (12), Church (16), Haunted House (11), Victory (17, end).
 
@@ -221,25 +199,7 @@ The intended solution path:
 
 ---
 
-## Known Issues and Security Problems
-
-### Critical: SQL Injection
-
-User input is directly concatenated into SQL strings in multiple places. Examples:
-
-- `movement()` line 148: `"SELECT Available FROM siirtymä WHERE To_ID='" + valuestr + "'"`
-- `take()` line 226: `"SELECT location_ID FROM items WHERE Item_Name='"+itemname+"'"`
-- `examine()` line 304: `"SELECT examine FROM items WHERE Item_Name='" + itemname + "'"`
-
-**Fix**: Use parameterized queries (`cur.execute(sql, (param,))`) throughout.
-
-### Security: Hardcoded Credentials
-
-Database credentials are in plaintext in `The Island.py` lines 6–10. These should be moved to environment variables or a `.env` file (with `python-dotenv`) and never committed.
-
-### No Error Handling
-
-If the MySQL connection drops mid-game, the script crashes with an unhandled exception. Wrap DB calls in try-except blocks.
+## Known Issues
 
 ### No Tests
 
@@ -248,6 +208,13 @@ No testing framework exists. There are no unit tests, integration tests, or test
 ### Mixed Languages
 
 Variable names, comments, database column names, and table names mix English and Finnish (e.g., `Siirtymä`, `Nimi`, `Tekstit`, `käytetty`). This makes the code harder to maintain for non-Finnish speakers.
+
+### Previously Fixed
+
+- **SQL injection**: All queries now use parameterized `?` placeholders via `sqlite3`.
+- **Hardcoded credentials**: Removed — SQLite needs no credentials.
+- **Missing `db.commit()`**: All UPDATE statements now commit explicitly.
+- **Available check bug**: `movement()` now filters by both `From_ID` and `To_ID`.
 
 ---
 
@@ -283,7 +250,11 @@ These are the conventions used in the existing code. Follow them when making cha
 
 ### Resetting Game State
 
-To reset to initial state, re-run `SQL v1.sql` (drops and recreates the `island` database).
+Delete `island.db` and restart — the database is re-seeded automatically:
+
+```bash
+rm island.db && python3 "The Island.py"
+```
 
 ---
 
@@ -302,6 +273,7 @@ git push -u origin <branch-name>
 
 ## File Notes
 
-- `SQL v1.sql` has a syntax error on line 1: the `IDENTIFIED BY` string is missing its closing quote (`'islandpass` should be `'islandpass'`). Fix this before running.
 - `The Island.py` filename has a space — always quote it: `python3 "The Island.py"` or `python3 The\ Island.py`
-- The `Siirtymä` table name contains a non-ASCII character (ä). Ensure your MySQL client and Python environment use UTF-8 encoding.
+- The `Siirtymä` table name contains a non-ASCII character (ä). Python's `sqlite3` handles this correctly with UTF-8 source files.
+- `SQL v1.sql` is kept as reference documentation for the original schema. The game no longer uses it — the schema is embedded in `init_db()` at the top of `The Island.py`.
+- `island.db` should be added to `.gitignore` (it is the live game state and will differ per player).

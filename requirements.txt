@@ -1,0 +1,9 @@
+# No external dependencies required.
+# All packages used (sqlite3, time, random, os) are Python standard library.
+# Requires Python 3.6+
+#
+# To run the game:
+#   python3 "The Island.py"
+#
+# The game creates island.db automatically on first run.
+# To reset the game to the initial state, delete island.db and restart.
